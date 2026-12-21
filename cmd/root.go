@@ -125,6 +125,17 @@ func mustMarkFlagFilename(cmd *cobra.Command, name ...string) {
 	}
 }
 
+func newImporter() *csvimport.CSVImporter {
+	importer := csvimport.NewCSVImporter()
+	importer.Delete = viper.GetBool("delete")
+	importer.DryRun = viper.GetBool("dry-run")
+	if viper.IsSet("null-value") {
+		value := viper.GetString("null-value")
+		importer.NullValue = &value
+	}
+	return importer
+}
+
 func NewRootCoomand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "mysql-csv-importer",
@@ -166,9 +177,7 @@ func NewRootCoomand() *cobra.Command {
 				return fmt.Errorf("read csv file: %w", err)
 			}
 
-			importer := csvimport.NewCSVImporter()
-			importer.Delete = viper.GetBool("delete")
-			importer.DryRun = viper.GetBool("dry-run")
+			importer := newImporter()
 			if err := importer.Import(cmd.Context(), cmd.OutOrStdout(), db, viper.GetString("table"), csvRecords); err != nil {
 				return fmt.Errorf("import csv: %w", err)
 			}
@@ -188,6 +197,9 @@ func NewRootCoomand() *cobra.Command {
 
 	cmd.Flags().String("csv", "", "CSV file to insert")
 	_ = viper.BindPFlag("csv", cmd.Flags().Lookup("csv"))
+
+	cmd.Flags().String("null-value", "", "Insert SQL NULL for fields matching this value exactly (use '' for empty fields)")
+	_ = viper.BindPFlag("null-value", cmd.Flags().Lookup("null-value"))
 
 	cmd.Flags().Bool("delete", false, "Delete table data before import CSV file")
 	_ = viper.BindPFlag("delete", cmd.Flags().Lookup("delete"))
