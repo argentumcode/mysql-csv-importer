@@ -36,11 +36,32 @@ Lines can be commented out by placing a `#` at the beginning.
 Set the URL of the target database to the environment variable `DATABASE_URL`.
 
 ```
-mysql-csv-importer --table <TABLE_NAME> --csv <PATH TO CSV FILE> (--delete) (--dry-run)
+mysql-csv-importer --table <TABLE_NAME> --csv <PATH TO CSV FILE> [--null-value <VALUE>] [--delete] [--dry-run]
 ```
 
 If the `--delete` option is set, all data in the table will be deleted before inserting the new data.  
 If the `--dry-run` option is set, the transaction will not be committed.
+
+### Empty strings and SQL NULL
+
+By default, empty fields are passed to MySQL as empty strings. To store both empty strings and SQL NULL in the same column, choose a marker that does not occur in your data.
+
+```sh
+mysql-csv-importer --table users --csv users.csv --null-value '\N'
+```
+
+```csv
+id,description
+1,
+2,\N
+3,Hello
+```
+
+This inserts an empty string for row 1, SQL NULL for row 2, and `Hello` for row 3.
+Matching is exact and applies to all data columns after CSV parsing, so `"\N"` also matches `\N`.
+
+Use `--null-value ''` to convert all empty fields (including `""`) to SQL NULL.
+You can also set a nonempty marker with the `NULL_VALUE` environment variable. The flag takes precedence.
 
 ## Transacation
 

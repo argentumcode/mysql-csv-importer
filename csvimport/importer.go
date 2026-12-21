@@ -14,10 +14,19 @@ type CSVImporter struct {
 	Delete bool
 	// Do not commit transaction
 	DryRun bool
+	// NullValue marks fields to insert as SQL NULL. A nil pointer disables conversion.
+	NullValue *string
 }
 
 func NewCSVImporter() *CSVImporter {
 	return &CSVImporter{}
+}
+
+func (c *CSVImporter) fieldValue(value string) any {
+	if c.NullValue != nil && value == *c.NullValue {
+		return nil
+	}
+	return value
 }
 
 func (c *CSVImporter) Import(ctx context.Context, out io.Writer, db *sqlx.DB, tableName string, csvRecords [][]string) error {
@@ -59,7 +68,7 @@ func (c *CSVImporter) Import(ctx context.Context, out io.Writer, db *sqlx.DB, ta
 		for _, record := range csvRecords[i:min(i+BULK_SIZE, len(csvRecords))] {
 			query += fmt.Sprintf("(%s),", placeholder)
 			for _, v := range record {
-				values = append(values, v)
+				values = append(values, c.fieldValue(v))
 			}
 		}
 		query = query[:len(query)-1]
